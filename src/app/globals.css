@@ -25,10 +25,18 @@
     box-sizing: border-box;
   }
 
+  html {
+    overflow: hidden;
+    overscroll-behavior: none;
+    height: 100%;
+  }
+
   body {
     background-color: #000000;
     color: #ffffff;
     overflow: hidden;
+    overscroll-behavior: none;
+    height: 100%;
   }
 
   ::selection {

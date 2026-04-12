@@ -1,16 +1,17 @@
 "use client";
 
-import { useEffect, useRef, useState, useCallback } from "react";
+import { useEffect, useRef, useState, useCallback, memo } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { projects, type Project } from "@/lib/projects";
-import { BioPanel } from "./BioPanel";
 
 /* ──────────────────────────────────────────────────────────────────────────────
- * DOM-based infinite draggable grid with Phantom-style project cards.
- * Each card shows: client (top-left), project name (top-right), image,
- * category tags (bottom-left), year (bottom-right).
- * On hover: image scales up slightly, tags get accent-colored backgrounds.
+ * High-performance DOM infinite grid.
+ *
+ * Key optimisation: a single "world" div is translated via ref (no re-render)
+ * on every drag frame. React only re-renders when the visible tile *range*
+ * changes (tiles enter / leave the viewport), which happens far less often.
+ * Cards are memo'd and positioned in absolute world-space coordinates.
  * ────────────────────────────────────────────────────────────────────────── */
 
 const TILE_W = 340;
@@ -19,7 +20,6 @@ const GAP = 24;
 const COL_STRIDE = TILE_W + GAP;
 const ROW_STRIDE = TILE_H + GAP;
 const FRICTION = 0.94;
-const COLS = 4; // visible columns in the repeating grid
 
 interface FlatImage {
   src: string;
@@ -31,52 +31,57 @@ const FLAT: FlatImage[] = projects.flatMap((p) =>
   p.images.map((src, i) => ({ src, project: p, imageIndex: i }))
 );
 
-// Hash function to assign images to grid positions deterministically
 function tileHash(tx: number, ty: number): number {
   const h = tx * 7919 + ty * 7307;
   return ((h % FLAT.length) + FLAT.length) % FLAT.length;
 }
 
-/* ── Project Card ──────────────────────────────────────────────────────────── */
-function ProjectCard({
+/* ── Memoised Project Card ─────────────────────────────────────────────────── */
+const ProjectCard = memo(function ProjectCard({
   item,
-  style,
+  worldX,
+  worldY,
 }: {
   item: FlatImage;
-  style: React.CSSProperties;
+  worldX: number;
+  worldY: number;
 }) {
   const router = useRouter();
   const { project } = item;
-  const tags = project.category.split(/[&,/]+/).map((t) => t.trim().replace(/\s+/g, " "));
+  const tags = project.category
+    .split(/[&,/]+/)
+    .map((t) => t.trim().replace(/\s+/g, " "));
   const clientName = project.client ?? "";
 
   return (
     <div
       className="absolute group cursor-pointer"
-      style={{ ...style, width: TILE_W, height: TILE_H }}
+      style={{
+        transform: `translate3d(${worldX}px, ${worldY}px, 0)`,
+        width: TILE_W,
+        height: TILE_H,
+        contain: "layout style paint",
+      }}
       onClick={() => {
         const imgName = item.src.split("/").pop()?.split(".")[0] ?? "";
         router.push(`/project/${project.slug}?image=${imgName}`);
       }}
     >
-      {/* Top metadata row */}
+      {/* Top metadata */}
       <div className="flex items-center justify-between px-0.5 mb-1.5 h-[32px]">
-        {/* Left: client + icon */}
-        <div className="flex items-center gap-1.5 min-w-0">
-          {clientName && (
-            <span className="font-mono text-[9px] uppercase tracking-[0.08em] text-white/40 truncate">
-              {clientName}
-            </span>
-          )}
-        </div>
-        {/* Right: project name */}
+        <span className="font-mono text-[9px] uppercase tracking-[0.08em] text-white/40 truncate">
+          {clientName}
+        </span>
         <span className="font-mono text-[9px] uppercase tracking-[0.08em] text-white/40 truncate text-right">
           {project.name}
         </span>
       </div>
 
       {/* Image */}
-      <div className="relative w-full overflow-hidden rounded-[4px]" style={{ height: TILE_H - 72 }}>
+      <div
+        className="relative w-full overflow-hidden rounded-[4px]"
+        style={{ height: TILE_H - 72 }}
+      >
         <div className="absolute inset-0 bg-white/[0.03] z-10 pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
         <Image
           src={item.src}
@@ -88,9 +93,8 @@ function ProjectCard({
         />
       </div>
 
-      {/* Bottom metadata row */}
+      {/* Bottom metadata */}
       <div className="flex items-center justify-between px-0.5 mt-1.5 h-[24px]">
-        {/* Left: category tags */}
         <div className="flex items-center gap-1 overflow-hidden">
           {tags.map((tag) => (
             <span
@@ -101,19 +105,18 @@ function ProjectCard({
             </span>
           ))}
         </div>
-        {/* Right: year */}
         <span className="font-mono text-[9px] uppercase tracking-[0.08em] text-white/30 shrink-0 ml-2">
           {project.year}
         </span>
       </div>
     </div>
   );
-}
+});
 
 /* ── Infinite Canvas ───────────────────────────────────────────────────────── */
 export function InfiniteCanvas() {
   const containerRef = useRef<HTMLDivElement>(null);
-  const bioRef = useRef<HTMLDivElement>(null);
+  const worldRef = useRef<HTMLDivElement>(null);
   const offsetRef = useRef({ x: 0, y: 0 });
   const velRef = useRef({ x: 0, y: 0 });
   const dragRef = useRef({
@@ -124,13 +127,23 @@ export function InfiniteCanvas() {
     pointerId: 0,
   });
   const rafRef = useRef(0);
+  const lastRangeRef = useRef({ sc: 0, ec: 0, sr: 0, er: 0 });
 
-  // Visible tiles state — re-rendered on drag/momentum
-  const [visibleTiles, setVisibleTiles] = useState<
-    { tx: number; ty: number; idx: number; x: number; y: number }[]
+  // Only this state triggers React re-render — updated when tile range changes
+  const [tiles, setTiles] = useState<
+    { key: string; tx: number; ty: number; idx: number; worldX: number; worldY: number }[]
   >([]);
 
-  const updateTiles = useCallback(() => {
+  /* Move the world div (GPU-only, zero React re-render) */
+  const applyTransform = useCallback(() => {
+    if (!worldRef.current) return;
+    const ox = offsetRef.current.x;
+    const oy = offsetRef.current.y;
+    worldRef.current.style.transform = `translate3d(${-ox}px, ${-oy}px, 0)`;
+  }, []);
+
+  /* Recalculate which tiles should exist — only called when range shifts */
+  const syncTiles = useCallback(() => {
     const container = containerRef.current;
     if (!container) return;
 
@@ -139,59 +152,59 @@ export function InfiniteCanvas() {
     const ox = offsetRef.current.x;
     const oy = offsetRef.current.y;
 
-    // Determine visible tile range
     const margin = Math.max(COL_STRIDE, ROW_STRIDE);
-    const left = ox - cw / 2 - margin;
-    const right = ox + cw / 2 + margin;
-    const top = oy - ch / 2 - margin;
-    const bottom = oy + ch / 2 + margin;
+    const sc = Math.floor((ox - cw / 2 - margin) / COL_STRIDE);
+    const ec = Math.ceil((ox + cw / 2 + margin) / COL_STRIDE);
+    const sr = Math.floor((oy - ch / 2 - margin) / ROW_STRIDE);
+    const er = Math.ceil((oy + ch / 2 + margin) / ROW_STRIDE);
 
-    const startCol = Math.floor(left / COL_STRIDE);
-    const endCol = Math.ceil(right / COL_STRIDE);
-    const startRow = Math.floor(top / ROW_STRIDE);
-    const endRow = Math.ceil(bottom / ROW_STRIDE);
+    const last = lastRangeRef.current;
+    if (sc === last.sc && ec === last.ec && sr === last.sr && er === last.er) {
+      return; // range hasn't changed — skip React update
+    }
+    lastRangeRef.current = { sc, ec, sr, er };
 
-    // Bio cull rect (center of screen)
+    // Bio cull in world coordinates
     const bioW = Math.min(cw - 24, 530);
     const bioH = Math.min(ch - 120, 620);
     const bioCull = {
-      l: cw / 2 - bioW / 2 - GAP,
-      t: ch / 2 - bioH / 2 - GAP,
-      r: cw / 2 + bioW / 2 + GAP,
-      b: ch / 2 + bioH / 2 + GAP,
+      l: ox - bioW / 2 - GAP,
+      t: oy - bioH / 2 - GAP,
+      r: ox + bioW / 2 + GAP,
+      b: oy + bioH / 2 + GAP,
     };
 
-    const tiles: typeof visibleTiles = [];
-    for (let ty = startRow; ty <= endRow; ty++) {
-      for (let tx = startCol; tx <= endCol; tx++) {
-        // Screen position
-        const screenX = tx * COL_STRIDE - ox + cw / 2;
-        const screenY = ty * ROW_STRIDE - oy + ch / 2;
+    const next: typeof tiles = [];
+    for (let ty = sr; ty <= er; ty++) {
+      for (let tx = sc; tx <= ec; tx++) {
+        const worldX = tx * COL_STRIDE;
+        const worldY = ty * ROW_STRIDE;
 
-        // Cull tiles behind bio
+        // Cull behind bio
         if (
-          screenX + TILE_W > bioCull.l &&
-          screenX < bioCull.r &&
-          screenY + TILE_H > bioCull.t &&
-          screenY < bioCull.b
+          worldX + TILE_W > bioCull.l &&
+          worldX < bioCull.r &&
+          worldY + TILE_H > bioCull.t &&
+          worldY < bioCull.b
         ) {
           continue;
         }
 
-        tiles.push({
+        next.push({
+          key: `${tx},${ty}`,
           tx,
           ty,
           idx: tileHash(tx, ty),
-          x: screenX,
-          y: screenY,
+          worldX,
+          worldY,
         });
       }
     }
 
-    setVisibleTiles(tiles);
+    setTiles(next);
   }, []);
 
-  /* ── Animation loop for momentum ─────────────────────────────────────── */
+  /* ── RAF loop: apply transform + momentum, sync tiles when range changes ── */
   useEffect(() => {
     let running = true;
 
@@ -201,29 +214,31 @@ export function InfiniteCanvas() {
       if (!dragRef.current.active) {
         const vx = velRef.current.x;
         const vy = velRef.current.y;
-
-        if (Math.abs(vx) > 0.02 || Math.abs(vy) > 0.02) {
+        if (Math.abs(vx) > 0.05 || Math.abs(vy) > 0.05) {
           offsetRef.current.x += vx;
           offsetRef.current.y += vy;
           velRef.current.x *= FRICTION;
           velRef.current.y *= FRICTION;
-          if (Math.abs(velRef.current.x) < 0.02) velRef.current.x = 0;
-          if (Math.abs(velRef.current.y) < 0.02) velRef.current.y = 0;
-          updateTiles();
+          if (Math.abs(velRef.current.x) < 0.05) velRef.current.x = 0;
+          if (Math.abs(velRef.current.y) < 0.05) velRef.current.y = 0;
+          applyTransform();
+          syncTiles();
         }
       }
 
       rafRef.current = requestAnimationFrame(tick);
     };
 
+    // Initial
+    applyTransform();
+    syncTiles();
     rafRef.current = requestAnimationFrame(tick);
-    updateTiles(); // initial render
 
     return () => {
       running = false;
       cancelAnimationFrame(rafRef.current);
     };
-  }, [updateTiles]);
+  }, [applyTransform, syncTiles]);
 
   /* ── Pointer events ──────────────────────────────────────────────────── */
   useEffect(() => {
@@ -232,8 +247,6 @@ export function InfiniteCanvas() {
 
     const onDown = (e: PointerEvent) => {
       if (e.button !== 0) return;
-      // Don't start drag if pointer is over the bio panel
-      if (bioRef.current && bioRef.current.contains(e.target as Node)) return;
       dragRef.current.active = true;
       dragRef.current.lastX = e.clientX;
       dragRef.current.lastY = e.clientY;
@@ -256,7 +269,9 @@ export function InfiniteCanvas() {
       velRef.current.y = -dy * 0.35 + velRef.current.y * 0.65;
       dragRef.current.lastX = e.clientX;
       dragRef.current.lastY = e.clientY;
-      updateTiles();
+      // GPU-only update — no React re-render
+      applyTransform();
+      syncTiles();
     };
 
     const onUp = (e: PointerEvent) => {
@@ -271,7 +286,8 @@ export function InfiniteCanvas() {
       e.preventDefault();
       offsetRef.current.x += e.deltaX;
       offsetRef.current.y += e.deltaY;
-      updateTiles();
+      applyTransform();
+      syncTiles();
     };
 
     container.addEventListener("pointerdown", onDown);
@@ -280,7 +296,10 @@ export function InfiniteCanvas() {
     window.addEventListener("pointercancel", onUp);
     container.addEventListener("wheel", onWheel, { passive: false });
 
-    const onResize = () => updateTiles();
+    const onResize = () => {
+      lastRangeRef.current = { sc: 0, ec: 0, sr: 0, er: 0 }; // force recalc
+      syncTiles();
+    };
     window.addEventListener("resize", onResize);
 
     return () => {
@@ -291,7 +310,7 @@ export function InfiniteCanvas() {
       container.removeEventListener("wheel", onWheel);
       window.removeEventListener("resize", onResize);
     };
-  }, [updateTiles]);
+  }, [applyTransform, syncTiles]);
 
   /* ── Recenter ────────────────────────────────────────────────────────── */
   const recenter = () => {
@@ -305,7 +324,8 @@ export function InfiniteCanvas() {
         x: start.x * (1 - ease),
         y: start.y * (1 - ease),
       };
-      updateTiles();
+      applyTransform();
+      syncTiles();
       if (t < 1) requestAnimationFrame(tick);
     };
     requestAnimationFrame(tick);
@@ -317,33 +337,20 @@ export function InfiniteCanvas() {
       className="relative w-full h-screen overflow-hidden cursor-grab active:cursor-grabbing select-none"
       style={{ touchAction: "none" }}
     >
-      {/* Project card tiles */}
-      {visibleTiles.map(({ tx, ty, idx, x, y }) => (
-        <ProjectCard
-          key={`${tx},${ty}`}
-          item={FLAT[idx]}
-          style={{
-            transform: `translate3d(${x}px, ${y}px, 0)`,
-            willChange: "transform",
-          }}
-        />
-      ))}
-
-      {/* Bio panel — fixed overlay at viewport center */}
+      {/* World container — translated via ref, never triggers React re-render */}
       <div
-        ref={bioRef}
-        className="fixed left-1/2 top-[88px] sm:top-1/2 -translate-x-1/2 sm:-translate-y-1/2 z-30 pointer-events-auto max-h-[calc(100vh-180px)] sm:max-h-[calc(100vh-120px)] overflow-y-auto no-scrollbar"
-        style={{ width: "min(calc(100vw - 24px), 530px)" }}
+        ref={worldRef}
+        className="absolute top-1/2 left-1/2"
+        style={{ willChange: "transform" }}
       >
-        <div className="relative">
-          <div
-            className="absolute inset-0 bg-[#080808] rounded-sm"
-            style={{ boxShadow: "0 0 80px 20px rgba(0,0,0,0.9)" }}
+        {tiles.map(({ key, idx, worldX, worldY }) => (
+          <ProjectCard
+            key={key}
+            item={FLAT[idx]}
+            worldX={worldX}
+            worldY={worldY}
           />
-          <div className="relative z-10 w-full overflow-hidden px-4 sm:px-6 pt-6 sm:pt-8 pb-6">
-            <BioPanel />
-          </div>
-        </div>
+        ))}
       </div>
 
       {/* Return to center */}

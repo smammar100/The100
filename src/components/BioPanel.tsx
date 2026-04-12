@@ -1,20 +1,59 @@
 "use client";
 
 import Image from "next/image";
+import { forwardRef } from "react";
+
+/**
+ * Outer `ref` receives the full 3D transform from the page (perspective + pan + rotateX).
+ * Do not put separate rotateX on children — overflow ancestors flatten preserve-3d.
+ */
+export const BioPanelWrapper = forwardRef<
+  HTMLDivElement,
+  { children: React.ReactNode }
+>(function BioPanelWrapper({ children }, ref) {
+  const stop = (e: React.SyntheticEvent) => e.stopPropagation();
+
+  return (
+    <div className="pointer-events-none absolute inset-0 z-10 flex items-start justify-center px-3 pt-[5vh] pb-20 sm:px-4 sm:pt-[7vh] sm:pb-24">
+      <div
+        ref={ref}
+        className="pointer-events-none w-full max-w-full flex justify-center will-change-transform [transform-origin:center_center]"
+      >
+        <div
+          onPointerDown={stop}
+          onPointerMove={stop}
+          onPointerUp={stop}
+          onMouseDown={stop}
+          onTouchStart={stop}
+          onTouchMove={stop}
+          onWheel={stop}
+          className="pointer-events-auto relative z-10 max-h-[min(calc(100dvh-5vh-5.5rem),90dvh)] sm:max-h-[min(calc(100dvh-7vh-6rem),92dvh)] overflow-y-auto no-scrollbar w-full flex justify-center touch-pan-y rounded-sm bg-[#080808] shadow-[0_0_80px_20px_rgba(0,0,0,0.92)] [backface-visibility:hidden]"
+          style={{ maxWidth: "min(calc(100vw - 24px), 530px)" }}
+        >
+          <div className="relative w-full">
+            <div className="relative z-10 w-full overflow-hidden px-4 sm:px-6 pt-6 sm:pt-8 pb-6">
+              {children}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+});
 
 export function BioPanel() {
   return (
     <div className="flex flex-col items-start gap-5 w-full">
       {/* Screen reader heading */}
       <h1 className="sr-only">
-        Hey there, I&apos;m Josephine Onggowarsito, welcome to my world!
+        Hey there, I&apos;m Syed Mohammad Ammar, welcome to my world!
       </h1>
 
       {/* Signature / Name logo */}
       <div className="flex flex-col items-start">
         <Image
           src="/images/design-mode/title.png"
-          alt="Josephine Onggowarsito"
+          alt="Syed Mohammad Ammar"
           width={480}
           height={113}
           className="h-auto w-[260px] sm:w-[320px] md:w-[380px] invert"

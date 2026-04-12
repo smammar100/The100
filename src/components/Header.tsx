@@ -90,7 +90,7 @@ export function Header() {
           </button>
 
           <p className="font-mono text-[11px] text-white uppercase leading-[1.5] tracking-normal max-w-[280px] xl:max-w-[340px]">
-            Josephine is a product designer (internet decorator) crafting
+            Ammar is a product designer (internet decorator) crafting
             experiences for the digital world.
           </p>
 

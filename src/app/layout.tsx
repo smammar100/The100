@@ -16,9 +16,9 @@ const dmMono = DM_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Josephine's World — Creative Portfolio",
+  title: "Syed Mohammad Ammar — Creative Portfolio",
   description:
-    "Product Designer (internet decorator) based in Los Angeles. Portfolio of Josephine Onggowarsito.",
+    "Product Designer (internet decorator) based in Los Angeles. Portfolio of Syed Mohammad Ammar.",
 };
 
 export default function RootLayout({

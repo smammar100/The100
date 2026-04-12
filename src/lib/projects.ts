@@ -1,3 +1,5 @@
+import type { CardData } from "./infinite-grid/types";
+
 export interface Project {
   name: string;
   slug: string;
@@ -239,6 +241,23 @@ export function buildGrid(): GridCard[] {
 // Bio panel dimensions — narrower width to match desired layout
 export const BIO_W = 530;
 export const BIO_H = CELL_STRIDE * BIO_ROWS - CELL_GAP - 32;
+
+/** Maps a project image to safakdinc-style grid card data (+ routing fields). */
+export function toPortfolioGridCard(project: Project, imageIndex: number): CardData {
+  const src = project.images[imageIndex] ?? project.images[0] ?? "";
+  const toolTags = project.tools?.split(/,\s*/).filter(Boolean) ?? [];
+  const tags = [project.category, ...toolTags].slice(0, 8);
+  return {
+    title: project.name,
+    badge: project.category,
+    description: project.tagline ?? project.description,
+    tags,
+    date: project.year,
+    image: src,
+    imageSrc: src,
+    slug: project.slug,
+  };
+}
 
 export function getBioPosition() {
   const cx = Math.floor(GRID_COLS / 2);
