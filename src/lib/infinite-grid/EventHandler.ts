@@ -186,7 +186,10 @@ export class EventHandler {
    */
   private onPointerMove(e: MouseEvent | TouchEvent): void {
     if (!this.host.isDown) {
-      this.handleHover(e);
+      // Only handle hover when pointer is over the container
+      if (e.target instanceof Node && this.host.container.contains(e.target)) {
+        this.handleHover(e);
+      }
       return;
     }
 
@@ -411,8 +414,9 @@ export class EventHandler {
    */
   private addEventListeners(): void {
     this.host.container.addEventListener("mousedown", this.onPointerDown);
-    this.host.container.addEventListener("mousemove", this.onPointerMove);
-    this.host.container.addEventListener("mouseup", this.onPointerUp);
+    // Listen on window so drag tracking works even when pointer leaves the container
+    window.addEventListener("mousemove", this.onPointerMove);
+    window.addEventListener("mouseup", this.onPointerUp);
     this.host.container.addEventListener("mouseleave", this.onPointerOut);
     this.host.container.addEventListener("touchstart", this.onPointerDown, { passive: false });
     this.host.container.addEventListener("touchmove", this.onPointerMove, { passive: false });
@@ -444,8 +448,8 @@ export class EventHandler {
     }
 
     this.host.container.removeEventListener("mousedown", this.onPointerDown);
-    this.host.container.removeEventListener("mousemove", this.onPointerMove);
-    this.host.container.removeEventListener("mouseup", this.onPointerUp);
+    window.removeEventListener("mousemove", this.onPointerMove);
+    window.removeEventListener("mouseup", this.onPointerUp);
     this.host.container.removeEventListener("mouseleave", this.onPointerOut);
     this.host.container.removeEventListener("touchstart", this.onPointerDown);
     this.host.container.removeEventListener("touchmove", this.onPointerMove);

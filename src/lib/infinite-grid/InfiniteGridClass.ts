@@ -160,7 +160,7 @@ export class InfiniteGridClass implements EventHandlerHost, DisposableHost, Grid
   /** DOM subtree used to re-raster the bio on resize (set from React). */
   private bioRasterSource: HTMLElement | null = null;
   /** World-unit padding around the bio card where tiles are hidden */
-  private readonly bioExclusionPadding: number = 0.15;
+  private readonly bioExclusionPadding: number = 0;
 
   /**
    * Scene Objects and Data Structures
@@ -767,8 +767,8 @@ export class InfiniteGridClass implements EventHandlerHost, DisposableHost, Grid
     const scrollX = this.scroll.current.x;
     const scrollY = this.scroll.current.y;
 
-    const halfExclW = this.bioWorldW / 2 + this.bioExclusionPadding;
-    const halfExclH = this.bioWorldH / 2 + this.bioExclusionPadding;
+    const halfExclW = this.bioWorldW / 2 + this.TILE_SIZE * 0.20 + this.bioExclusionPadding;
+    const halfExclH = this.bioWorldH / 2 + this.TILE_SIZE * 0.20 + this.bioExclusionPadding;
 
     this.tileGroupsData.forEach((_, groupIndex) => {
       const groupObj = this.groupObjects[groupIndex];
