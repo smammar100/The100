@@ -45,7 +45,7 @@ export default function Home() {
       <div className="pointer-events-none absolute inset-0 z-10">
         <div
           ref={bioHitRef}
-          className="pointer-events-auto absolute overflow-y-auto no-scrollbar touch-pan-y rounded-sm opacity-0"
+          className="pointer-events-none absolute overflow-y-auto no-scrollbar touch-pan-y rounded-sm opacity-0 [&_a]:pointer-events-auto [&_button]:pointer-events-auto"
           aria-hidden
         >
           <div className="relative w-full px-4 sm:px-6 pt-6 sm:pt-8 pb-6">

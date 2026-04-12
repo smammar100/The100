@@ -129,6 +129,9 @@ export class InfiniteGridClass implements EventHandlerHost, DisposableHost, Grid
   /** Centroid of reserved bio cells in world space (see GridManager tile centers). */
   private readonly bioAnchorX: number;
   private readonly bioAnchorY: number;
+  /** Scroll values where the bio center sits at world origin (viewport center). */
+  private readonly bioScrollHomeX: number;
+  private readonly bioScrollHomeY: number;
 
   /**
    * OGL Core Rendering Objects
@@ -314,6 +317,8 @@ export class InfiniteGridClass implements EventHandlerHost, DisposableHost, Grid
     );
     this.bioAnchorX = bioAnchor.x;
     this.bioAnchorY = bioAnchor.y;
+    this.bioScrollHomeX = -this.bioAnchorX;
+    this.bioScrollHomeY = -this.bioAnchorY;
 
     // Initialize OGL objects
     this.scene = new Transform();
@@ -342,8 +347,8 @@ export class InfiniteGridClass implements EventHandlerHost, DisposableHost, Grid
     this.scrollPosition = { x: 0, y: 0 };
     this.scroll = {
       scale: 0.012,
-      current: { x: 0, y: 0 },
-      last: { x: 0, y: 0 },
+      current: { x: this.bioScrollHomeX, y: this.bioScrollHomeY },
+      last: { x: this.bioScrollHomeX, y: this.bioScrollHomeY },
     };
     this.direction = { x: 0, y: 0 };
     this.scrollTracker = null;
@@ -833,6 +838,8 @@ export class InfiniteGridClass implements EventHandlerHost, DisposableHost, Grid
   public recenter(durationMs = 600): void {
     const sx = this.scroll.current.x;
     const sy = this.scroll.current.y;
+    const hx = this.bioScrollHomeX;
+    const hy = this.bioScrollHomeY;
     const start = performance.now();
     this.scrollVelocity.x = 0;
     this.scrollVelocity.y = 0;
@@ -840,8 +847,8 @@ export class InfiniteGridClass implements EventHandlerHost, DisposableHost, Grid
     const step = (now: number) => {
       const t = Math.min(1, (now - start) / durationMs);
       const ease = 1 - Math.pow(1 - t, 3);
-      this.scroll.current.x = sx * (1 - ease);
-      this.scroll.current.y = sy * (1 - ease);
+      this.scroll.current.x = sx + (hx - sx) * ease;
+      this.scroll.current.y = sy + (hy - sy) * ease;
       if (t < 1) requestAnimationFrame(step);
     };
     requestAnimationFrame(step);
