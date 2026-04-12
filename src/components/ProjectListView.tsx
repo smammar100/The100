@@ -31,7 +31,15 @@ function tagsForProject(p: Project): string[] {
   const raw = [p.category, ...(p.tools?.split(/,\s*/).filter(Boolean) ?? [])]
     .map((s) => s.trim().toUpperCase())
     .filter(Boolean);
-  return raw.slice(0, 6);
+  const seen = new Set<string>();
+  const unique: string[] = [];
+  for (const tag of raw) {
+    if (seen.has(tag)) continue;
+    seen.add(tag);
+    unique.push(tag);
+    if (unique.length >= 6) break;
+  }
+  return unique;
 }
 
 function clientLabel(p: Project): string {
@@ -136,9 +144,9 @@ export function ProjectListView() {
                           {p.name}
                         </span>
                         <div className="flex min-w-0 flex-wrap content-center justify-start gap-x-1 gap-y-1 sm:justify-self-start">
-                          {tags.map((t) => (
+                          {tags.map((t, i) => (
                             <span
-                              key={t}
+                              key={`${p.slug}-tag-${i}-${t}`}
                               className="rounded-full border border-white/[0.08] bg-white/[0.06] px-2 py-0.5 font-mono text-[9px] font-medium uppercase tracking-[0.06em] text-white/90"
                             >
                               {t}
