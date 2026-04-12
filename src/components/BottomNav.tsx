@@ -104,12 +104,3 @@ export function GridListToggle({ mode, onModeChange }: GridListToggleProps) {
   );
 }
 
-export function FilterButton() {
-  return (
-    <div className="hidden sm:block fixed bottom-8 right-8 z-[1000]">
-      <button className="glass rounded-[48px] px-[21px] py-[16px] font-sans text-[16px] text-white font-medium border-0 cursor-pointer hover:bg-white/60 transition-colors duration-200">
-        Filter
-      </button>
-    </div>
-  );
-}

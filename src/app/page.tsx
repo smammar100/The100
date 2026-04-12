@@ -7,7 +7,7 @@ import {
 } from "@/components/InfiniteGridCanvas";
 import type { BioOverlayRect } from "@/lib/infinite-grid";
 import { Header } from "@/components/Header";
-import { BottomNav, GridListToggle, FilterButton } from "@/components/BottomNav";
+import { BottomNav, GridListToggle } from "@/components/BottomNav";
 import { BioPanel } from "@/components/BioPanel";
 import { ProjectListView } from "@/components/ProjectListView";
 
@@ -92,8 +92,8 @@ export default function Home() {
       </div>
 
       {viewMode === "grid" && (
-        <div className="pointer-events-none fixed inset-0 z-[950]">
-          <div className="pointer-events-auto absolute bottom-24 right-4 sm:bottom-28 sm:right-8">
+        <div className="pointer-events-none fixed inset-0 z-[1000]">
+          <div className="pointer-events-auto absolute bottom-8 right-4 sm:right-8">
             <button
               type="button"
               onClick={() => gridRef.current?.recenter()}
@@ -125,7 +125,6 @@ export default function Home() {
       <Header />
       <BottomNav />
       <GridListToggle mode={viewMode} onModeChange={setViewMode} />
-      <FilterButton />
     </main>
   );
 }
