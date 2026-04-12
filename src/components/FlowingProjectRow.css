@@ -1,0 +1,89 @@
+/* Phantom list row + FlowingMenu-style marquee (react-bits / GSAP) */
+
+.flowing-row {
+  position: relative;
+  overflow: hidden;
+  background-color: #000;
+}
+
+.flowing-row__link {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  min-height: 0;
+  padding-block: 0.5rem;
+  text-decoration: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+@media (min-width: 640px) {
+  .flowing-row__link {
+    padding-block: 0.625rem;
+  }
+}
+
+.flowing-row__link:hover {
+  color: inherit;
+}
+
+.flowing-row__marquee {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  overflow: hidden;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  transform: translate3d(0, 101%, 0);
+  background-color: #fafafa;
+}
+
+.flowing-row__marquee-inner-wrap {
+  height: 100%;
+  width: 100%;
+  overflow: hidden;
+}
+
+.flowing-row__marquee-inner {
+  display: flex;
+  align-items: center;
+  position: relative;
+  height: 100%;
+  width: fit-content;
+  will-change: transform;
+}
+
+.flowing-row__marquee-part {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.flowing-row__marquee-part span {
+  white-space: nowrap;
+  text-transform: uppercase;
+  font-weight: 500;
+  font-size: clamp(0.7rem, 1.6vw, 0.85rem);
+  letter-spacing: 0.06em;
+  line-height: 1;
+  padding: 0 0.75rem;
+  color: #0a0a0a;
+}
+
+.flowing-row__marquee-img {
+  width: min(140px, 22vw);
+  height: 2.75rem;
+  margin: 0 0.75rem;
+  border-radius: 999px;
+  background-size: cover;
+  background-position: 50% 50%;
+  flex-shrink: 0;
+}
+
+.flowing-row__marquee-img--empty {
+  width: 0;
+  margin: 0;
+  opacity: 0;
+}

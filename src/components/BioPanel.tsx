@@ -1,7 +1,8 @@
 "use client";
 
-import Image from "next/image";
 import { forwardRef } from "react";
+
+import { cn } from "@/lib/utils";
 
 /**
  * Outer `ref` receives the full 3D transform from the page (perspective + pan + rotateX).
@@ -44,200 +45,86 @@ export const BioPanelWrapper = forwardRef<
 export function BioPanel({
   variant = "default",
 }: {
-  /** Raster path uses a plain img so html-to-image captures pixels (Next/Image often snapshots empty). */
   variant?: "default" | "raster";
 } = {}) {
-  const titleClass =
-    "h-auto w-[260px] sm:w-[320px] md:w-[380px] invert";
+  const isRaster = variant === "raster";
 
   return (
-    <div className="flex flex-col items-start gap-5 w-full">
-      {/* Screen reader heading */}
+    <div
+      className={cn(
+        "flex flex-col items-start gap-5 w-full",
+        isRaster
+          ? "text-white/90"
+          : "text-transparent selection:bg-white/35 selection:text-white [&_p]:text-transparent [&_span]:text-transparent",
+      )}
+    >
       <h1 className="sr-only">
-        Hey there, I&apos;m Syed Mohammad Ammar, welcome to my world!
+        The Hundred Project. Numbered breakdown from premise to output, process
+        tags, and manifesto.
       </h1>
 
-      {/* Signature / Name logo */}
-      <div className="flex flex-col items-start">
-        {variant === "raster" ? (
-          // eslint-disable-next-line @next/next/no-img-element -- raster path must not use next/image for html-to-image
-          <img
-            src="/images/design-mode/title.png"
-            alt="Syed Mohammad Ammar"
-            width={480}
-            height={113}
-            className={titleClass}
-            crossOrigin="anonymous"
-            decoding="async"
-          />
-        ) : (
-          <Image
-            src="/images/design-mode/title.png"
-            alt="Syed Mohammad Ammar"
-            width={480}
-            height={113}
-            className={titleClass}
-            priority
-          />
+      {/* Header: project title (matches raster + hit layer) */}
+      <p
+        className={cn(
+          "text-[1.85rem] leading-[1.05] sm:text-[2.1rem] font-serif tracking-tight",
+          isRaster && "text-white",
         )}
-      </div>
+      >
+        The Hundred Project
+      </p>
 
-      {/* Bio bullets */}
-      <div className="flex flex-col gap-3 text-[14px] leading-[1.55] font-serif text-white/90">
-        <BioLine num="01">
-          Product Designer (internet decorator) based in{" "}
-          <button className="font-semibold underline underline-offset-2 bg-transparent border-0 cursor-pointer text-inherit text-left inline p-0 text-[14px] font-serif">
-            Los Angeles*
-          </button>
-          .
+      <div className="flex flex-col gap-3 text-[14px] leading-[1.55] font-serif">
+        <BioLine num="01" isRaster={isRaster}>
+          The Premise: Show up day after day. This is a 100-part commitment to
+          bridging static Figma concepts with production-ready code.
         </BioLine>
-        <BioLine num="02">
-          Recently at{" "}
-          <a
-            href="https://x.com/polychain"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="font-semibold hover:underline text-white"
-          >
-            Polychain Capital
-          </a>
-          , designing web and mobile{" "}
-          <a
-            href="https://docs.superstack.xyz/"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="font-semibold hover:underline text-white"
-          >
-            trading terminals
-          </a>
-          .
+        <BioLine num="02" isRaster={isRaster}>
+          The Process: &ldquo;Authenticity is invaluable; originality is
+          non-existent.&rdquo; This grid is about taking existing design patterns,
+          breaking them down, and rebuilding them with code.
         </BioLine>
-        <BioLine num="03">
-          Previously built{" "}
-          <button className="font-semibold bg-transparent border-0 cursor-pointer text-white inline hover:underline p-0 text-[14px] font-serif">
-            Heat
-          </button>
-          ,{" "}
-          <a
-            href="https://glance-landing.vercel.app/"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="font-semibold hover:underline text-white"
-          >
-            Glance
-          </a>{" "}
-          and worked in{" "}
-          <a
-            href="https://intudovc.com/"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="font-semibold hover:underline text-white"
-          >
-            venture capital
-          </a>
-          , shaping product strategy and brand systems for early-stage startups.
+        <BioLine num="03" isRaster={isRaster}>
+          The Routine: Start making stuff, even when not &ldquo;ready.&rdquo;
+          Whether it&apos;s a deep 2-hour shader build or a 20-minute layout
+          experiment, the goal is relentless execution.
         </BioLine>
-        <BioLine num="04">
-          Background in{" "}
-          <a
-            href="https://exploreinnerspace.org/"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="font-semibold hover:underline text-white"
-          >
-            XR
-          </a>{" "}
-          and{" "}
-          <a
-            href="https://www.youtube.com/watch?v=abLhUhbXpmA"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="font-semibold hover:underline text-white"
-          >
-            game design
-          </a>
-          , with a focus on building highly interactive, human-centered worlds.
+        <BioLine num="04" isRaster={isRaster}>
+          The Motivation: Escaping the &ldquo;likes trap.&rdquo; This project
+          isn&apos;t for the algorithm; it&apos;s a space to learn, fail, and
+          purely focus on the friction between design and logic.
         </BioLine>
-        <BioLine num="05">
-          1 of 40 students studying Arts, Technology, and the Business of
-          Innovation at{" "}
-          <a
-            href="https://iovine-young.usc.edu"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="font-semibold hover:underline text-white"
-          >
-            USC&apos;s Iovine and Young Academy
-          </a>
-          .
+        <BioLine num="05" isRaster={isRaster}>
+          The Output: 100 public iterations. A live, breathing canvas
+          documenting the daily transition from Product Designer to technical
+          Design Engineer.
         </BioLine>
       </div>
 
-      {/* Interests + Philosophy */}
-      <div className="flex flex-col sm:flex-row gap-4 sm:gap-8 mt-1">
-        <div className="flex flex-col gap-0 text-[10px] font-mono tracking-[0.08em] text-white/30 uppercase whitespace-nowrap leading-[1.9]">
-          <span>STORYTELLING + DATA</span>
-          <span>FRENCH FRIES + ICE CREAM</span>
-          <span>DREAMS + MACHINE LEARNING</span>
-          <span>EPISTEMOLOGY + GAME DESIGN</span>
-          <span>WATER + CAMERA</span>
-          <span>FASHION + AGENTIC AI</span>
-          <span>CRYPTO + EXTREME SPORTS</span>
-        </div>
-        <p className="text-[13px] font-serif italic leading-[1.6] text-white/40 max-w-[260px]">
-          I think a lot about how worlds that aren&apos;t meant to meet can
-          overlap. And when they do, they open new ways to connect, play, and
-          understand. My favorite part of work (and life, really) lives in that
-          in-between, where opposites collide and what&apos;s left is what we all
-          share: our humanity.
-        </p>
-      </div>
-
-      {/* Social links */}
-      <div className="flex items-center justify-between w-full mt-1">
-        <div className="flex items-center gap-2 text-[13px] font-serif">
-          <a
-            href="mailto:onggowar@usc.edu"
-            className="hover:underline underline-offset-2 text-white/70 hover:text-white transition-colors"
-          >
-            Email
-          </a>
-          <span className="text-white/20">|</span>
-          <a
-            href="https://www.linkedin.com/in/josephine-onggowarsito/"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="hover:underline underline-offset-2 text-white/70 hover:text-white transition-colors"
-          >
-            LinkedIn
-          </a>
-          <span className="text-white/20">|</span>
-          <a
-            href="https://x.com/5josephine12"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="hover:underline underline-offset-2 text-white/70 hover:text-white transition-colors"
-          >
-            X
-          </a>
-          <span className="text-white/20">|</span>
-          <a
-            href="https://www.instagram.com/5josephine12/"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="hover:underline underline-offset-2 text-white/70 hover:text-white transition-colors"
-          >
-            Instagram
-          </a>
-        </div>
-        <a
-          href="https://drive.google.com/file/d/1yHJLvCWkSYJudFD7NjGuHCXkJbxzR-f8/view?usp=sharing"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="text-[13px] font-serif hover:underline underline-offset-2 text-white/70 hover:text-white transition-colors"
+      <div className="mt-1 flex flex-col gap-4 sm:flex-row sm:gap-8">
+        <div
+          className={cn(
+            "flex flex-col gap-0 text-[10px] font-mono uppercase leading-[1.9] tracking-[0.12em] whitespace-nowrap",
+            isRaster && "text-white/30",
+          )}
         >
-          Resume
-        </a>
+          <span>SHOW UP DAILY</span>
+          <span>EMBRACE FRICTION</span>
+          <span>ITERATE IN PUBLIC</span>
+          <span>SHIP TO LEARN</span>
+          <span>DESIGN WITH CODE</span>
+        </div>
+        <p
+          className={cn(
+            "max-w-[280px] text-[13px] font-serif leading-[1.6] italic",
+            isRaster && "text-white/40",
+          )}
+        >
+          &ldquo;Getting started is the scariest part. I am fascinated by the
+          intersection of how interfaces look and how they are mathematically
+          built. This grid is a creative refresh&mdash;a hundred attempts to blur
+          that line, reignite the passion for making things, and celebrate the
+          process.&rdquo;
+        </p>
       </div>
     </div>
   );
@@ -246,13 +133,20 @@ export function BioPanel({
 function BioLine({
   num,
   children,
+  isRaster,
 }: {
   num: string;
   children: React.ReactNode;
+  isRaster: boolean;
 }) {
   return (
     <div className="flex gap-4">
-      <span className="text-[11px] font-mono text-white/30 mt-[3px] shrink-0">
+      <span
+        className={cn(
+          "mt-[3px] shrink-0 text-[11px] font-mono",
+          isRaster && "text-white/30",
+        )}
+      >
         [{num}]
       </span>
       <p>{children}</p>

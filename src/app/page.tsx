@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useRef } from "react";
+import { useCallback, useRef, useState } from "react";
 import {
   InfiniteGridCanvas,
   type InfiniteGridCanvasHandle,
@@ -9,8 +9,10 @@ import type { BioOverlayRect } from "@/lib/infinite-grid";
 import { Header } from "@/components/Header";
 import { BottomNav, GridListToggle, FilterButton } from "@/components/BottomNav";
 import { BioPanel } from "@/components/BioPanel";
+import { ProjectListView } from "@/components/ProjectListView";
 
 export default function Home() {
+  const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
   const gridRef = useRef<InfiniteGridCanvasHandle>(null);
   const bioCaptureRef = useRef<HTMLDivElement>(null);
   const bioHitRef = useRef<HTMLDivElement>(null);
@@ -31,9 +33,18 @@ export default function Home() {
     void gridRef.current.applyBioFromElement(el);
   }, []);
 
+  const gridHidden = viewMode === "list";
+
   return (
     <main className="relative h-[100dvh] min-h-[100dvh] w-full max-w-[100vw] overflow-visible bg-black">
-      <div className="absolute inset-0 z-0 min-h-0">
+      <div
+        className={
+          gridHidden
+            ? "pointer-events-none invisible absolute inset-0 z-0 min-h-0"
+            : "absolute inset-0 z-0 min-h-0"
+        }
+        aria-hidden={gridHidden}
+      >
         <InfiniteGridCanvas
           ref={gridRef}
           onBioOverlayRect={handleBioOverlayRect}
@@ -41,12 +52,18 @@ export default function Home() {
         />
       </div>
 
-      {/* Invisible DOM aligned to projected WebGL bio — links & scroll (visual is GPU). */}
-      <div className="pointer-events-none absolute inset-0 z-10">
+      {/* Invisible DOM aligned to projected WebGL bio — links, selection, scroll (visual is GPU). */}
+      <div
+        className={
+          gridHidden
+            ? "pointer-events-none invisible absolute inset-0 z-10"
+            : "pointer-events-none absolute inset-0 z-10"
+        }
+        aria-hidden={gridHidden}
+      >
         <div
           ref={bioHitRef}
-          className="pointer-events-none absolute overflow-y-auto no-scrollbar touch-pan-y rounded-sm opacity-0 [&_a]:pointer-events-auto [&_button]:pointer-events-auto"
-          aria-hidden
+          className="pointer-events-auto absolute cursor-text overflow-y-auto no-scrollbar touch-pan-y rounded-sm select-text outline-none focus-within:ring-1 focus-within:ring-white/20 focus-within:ring-inset [&_a]:cursor-pointer [&_button]:cursor-pointer"
         >
           <div className="relative w-full px-4 sm:px-6 pt-6 sm:pt-8 pb-6">
             <BioPanel />
@@ -56,7 +73,11 @@ export default function Home() {
 
       {/* Off-screen source for html-to-image → bio texture (must match hit layer layout). */}
       <div
-        className="pointer-events-none fixed top-0 left-[-10000px] z-0 w-[min(530px,calc(100vw-24px))]"
+        className={
+          gridHidden
+            ? "pointer-events-none invisible fixed top-0 left-[-10000px] z-0 w-[min(530px,calc(100vw-24px))]"
+            : "pointer-events-none fixed top-0 left-[-10000px] z-0 w-[min(530px,calc(100vw-24px))]"
+        }
         aria-hidden
       >
         <div
@@ -70,36 +91,40 @@ export default function Home() {
         </div>
       </div>
 
-      <div className="pointer-events-none fixed inset-0 z-[950]">
-        <div className="pointer-events-auto absolute bottom-24 right-4 sm:bottom-28 sm:right-8">
-          <button
-            type="button"
-            onClick={() => gridRef.current?.recenter()}
-            className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-full glass transition-colors duration-300 hover:bg-white/70 group sm:h-12 sm:w-12"
-            aria-label="Return to center"
-          >
-            <svg
-              width="20"
-              height="20"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.5"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              className="text-white transition-colors duration-300 group-hover:text-black"
+      {viewMode === "grid" && (
+        <div className="pointer-events-none fixed inset-0 z-[950]">
+          <div className="pointer-events-auto absolute bottom-24 right-4 sm:bottom-28 sm:right-8">
+            <button
+              type="button"
+              onClick={() => gridRef.current?.recenter()}
+              className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-full glass transition-colors duration-300 hover:bg-white/70 group sm:h-12 sm:w-12"
+              aria-label="Return to center"
             >
-              <circle cx="12" cy="12" r="10" />
-              <path d="m9 12 3-3 3 3" />
-              <path d="M12 15V9" />
-            </svg>
-          </button>
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="text-white transition-colors duration-300 group-hover:text-black"
+              >
+                <circle cx="12" cy="12" r="10" />
+                <path d="m9 12 3-3 3 3" />
+                <path d="M12 15V9" />
+              </svg>
+            </button>
+          </div>
         </div>
-      </div>
+      )}
+
+      {viewMode === "list" && <ProjectListView />}
 
       <Header />
       <BottomNav />
-      <GridListToggle />
+      <GridListToggle mode={viewMode} onModeChange={setViewMode} />
       <FilterButton />
     </main>
   );

@@ -42,18 +42,25 @@ export function BottomNav() {
   );
 }
 
-export function GridListToggle() {
-  const [mode, setMode] = useState<"grid" | "list">("grid");
+type GridListMode = "grid" | "list";
 
+export type GridListToggleProps = {
+  mode: GridListMode;
+  onModeChange: (mode: GridListMode) => void;
+};
+
+export function GridListToggle({ mode, onModeChange }: GridListToggleProps) {
   return (
-    <div className="hidden sm:block fixed bottom-8 left-8 z-[1000]">
+    <div className="fixed bottom-24 left-4 z-[1000] sm:bottom-8 sm:left-8">
       <div className="flex items-center glass rounded-[48px] p-[5px]">
         <button
-          onClick={() => setMode("grid")}
+          type="button"
+          onClick={() => onModeChange("grid")}
           className={`w-[40px] h-[40px] flex items-center justify-center rounded-full border-0 cursor-pointer transition-colors duration-200 ${
             mode === "grid" ? "bg-white" : "bg-transparent"
           }`}
           aria-label="Grid view"
+          aria-pressed={mode === "grid"}
         >
           <svg
             width="18"
@@ -70,11 +77,13 @@ export function GridListToggle() {
           </svg>
         </button>
         <button
-          onClick={() => setMode("list")}
+          type="button"
+          onClick={() => onModeChange("list")}
           className={`w-[40px] h-[40px] flex items-center justify-center rounded-full border-0 cursor-pointer transition-colors duration-200 ${
             mode === "list" ? "bg-white" : "bg-transparent"
           }`}
           aria-label="List view"
+          aria-pressed={mode === "list"}
         >
           <svg
             width="18"
