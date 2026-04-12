@@ -9,19 +9,14 @@
 .flowing-row__link {
   position: relative;
   z-index: 1;
-  display: block;
+  display: flex;
+  align-items: center;
   width: 100%;
-  min-height: 0;
-  padding-block: 0.5rem;
+  height: 45px;
+  padding-block: 0;
   text-decoration: none;
   color: inherit;
   cursor: pointer;
-}
-
-@media (min-width: 640px) {
-  .flowing-row__link {
-    padding-block: 0.625rem;
-  }
 }
 
 .flowing-row__link:hover {

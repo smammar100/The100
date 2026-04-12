@@ -2,6 +2,7 @@
 
 import { forwardRef } from "react";
 
+import { Signature } from "@/components/signature";
 import { cn } from "@/lib/utils";
 
 /**
@@ -64,14 +65,14 @@ export function BioPanel({
       </h1>
 
       {/* Header: project title (matches raster + hit layer) */}
-      <p
-        className={cn(
-          "text-[1.85rem] leading-[1.05] sm:text-[2.1rem] font-serif tracking-tight",
-          isRaster && "text-white",
-        )}
-      >
-        The Hundred Project
-      </p>
+      <Signature
+        text="The Hundred Project"
+        color={isRaster ? "#ffffff" : "transparent"}
+        fontSize={42}
+        duration={2}
+        delay={0.3}
+        className="max-w-full"
+      />
 
       <div className="flex flex-col gap-3 text-[14px] leading-[1.55] font-serif">
         <BioLine num="01" isRaster={isRaster}>

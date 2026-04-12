@@ -89,32 +89,36 @@ export function ProjectListView() {
       )}
       onMouseLeave={handleContainerLeave}
     >
-      {/* Wider usable width — less empty margin on large screens */}
-      <div className="mx-auto w-full max-w-[min(100rem,calc(100vw-1.25rem))] px-3 sm:px-4 md:px-6 lg:px-8">
-        <header className="grid grid-cols-3 items-center border-b border-white/10 pb-6 mb-24">
-          <h2 className="font-sans text-[clamp(1.65rem,3.4vw,2.25rem)] font-semibold leading-none tracking-tight text-white">
+      <div className="mx-auto w-full px-8">
+        {/* ── Header ── */}
+        <header className="flex items-baseline gap-8 border-b border-white/20 pb-10 mb-[88px]">
+          <h2 className="font-sans text-[56px] font-bold leading-none tracking-tight text-white">
             All projects
           </h2>
-          <p className="justify-self-center font-mono text-[10px] uppercase tracking-[0.14em] text-white/45 tabular-nums">
+          <p className="font-sans text-[16px] font-normal text-white/40">
             {total} projects
           </p>
-          <span className="min-w-0" aria-hidden />
         </header>
 
-        {sections.map(({ year, projects: group }) => (
+        {/* ── Year sections ── */}
+        {sections.map(({ year, projects: group }, sectionIdx) => (
           <section
             key={year}
             className={cn(
-              "grid grid-cols-1 gap-5 border-b border-white/10 pb-12 mb-12 md:grid-cols-[6rem_minmax(0,1fr)] md:items-start md:gap-x-8 lg:gap-x-12 xl:gap-x-16",
-              "last:mb-24 last:border-b-0 last:pb-0",
+              "grid grid-cols-1 md:grid-cols-[minmax(200px,1fr)_minmax(0,3fr)] md:items-start",
+              sectionIdx > 0 && "border-t border-white/20",
+              "pt-10 mb-[88px]",
+              sectionIdx === sections.length - 1 && "mb-24",
             )}
           >
-            <div className="w-24 shrink-0 md:pt-0.5">
-              <span className="font-mono text-[11px] uppercase tracking-[0.1em] text-white/40">
+            {/* Year label */}
+            <div className="mb-4 md:mb-0 md:pt-[10px]">
+              <span className="font-sans text-[24px] font-bold text-white">
                 {year}
               </span>
             </div>
 
+            {/* Project rows */}
             <ul className="m-0 min-w-0 list-none p-0" role="list">
               {group.map((p) => {
                 const tags = tagsForProject(p);
@@ -134,28 +138,32 @@ export function ProjectListView() {
                         isActive && "opacity-100",
                       )}
                     >
-                      <div
-                        className={cn(
-                          "grid w-full items-center gap-x-4 gap-y-2",
-                          "grid-cols-1 sm:grid-cols-[minmax(0,2fr)_auto_100px]",
-                        )}
-                      >
-                        <span className="min-w-0 font-sans text-[15px] font-medium leading-snug text-white lg:text-[16px]">
+                      {/* 2-column row: ProjectInfo | MetaInfo */}
+                      <div className="grid w-full items-center grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
+                        {/* Col 1: Project name */}
+                        <h3 className="min-w-0 font-sans text-[18px] font-bold leading-snug text-white">
                           {p.name}
-                        </span>
-                        <div className="flex min-w-0 flex-wrap content-center justify-start gap-x-1 gap-y-1 sm:justify-self-start">
-                          {tags.map((t, i) => (
-                            <span
-                              key={`${p.slug}-tag-${i}-${t}`}
-                              className="rounded-full border border-white/[0.08] bg-white/[0.06] px-2 py-0.5 font-mono text-[9px] font-medium uppercase tracking-[0.06em] text-white/90"
-                            >
-                              {t}
-                            </span>
-                          ))}
+                        </h3>
+
+                        {/* Col 2: Tags + Client */}
+                        <div className="flex items-center gap-8">
+                          {/* Tags */}
+                          <div className="flex min-w-0 flex-wrap items-center gap-2">
+                            {tags.map((t, i) => (
+                              <span
+                                key={`${p.slug}-tag-${i}-${t}`}
+                                className="rounded-full border border-white/[0.12] bg-white/[0.06] px-2.5 py-0.5 font-mono text-[9px] font-medium uppercase tracking-[0.06em] text-white/90"
+                              >
+                                {t}
+                              </span>
+                            ))}
+                          </div>
+
+                          {/* Client */}
+                          <span className="ml-auto shrink-0 font-sans text-[16px] font-medium leading-snug text-white">
+                            {clientLabel(p)}
+                          </span>
                         </div>
-                        <span className="font-sans text-[12px] leading-snug text-white/45 sm:w-[100px] sm:shrink-0 sm:text-right sm:text-[13px]">
-                          {clientLabel(p)}
-                        </span>
                       </div>
                     </FlowingProjectRow>
                   </li>
