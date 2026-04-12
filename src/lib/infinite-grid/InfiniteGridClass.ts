@@ -159,6 +159,8 @@ export class InfiniteGridClass implements EventHandlerHost, DisposableHost, Grid
   private bioTextureAspect = 620 / 530;
   /** DOM subtree used to re-raster the bio on resize (set from React). */
   private bioRasterSource: HTMLElement | null = null;
+  /** World-unit padding around the bio card where tiles are hidden */
+  private readonly bioExclusionPadding: number = 0.15;
 
   /**
    * Scene Objects and Data Structures
@@ -756,6 +758,49 @@ export class InfiniteGridClass implements EventHandlerHost, DisposableHost, Grid
     if (this.bioRoot) {
       this.bioRoot.position.set(scrollX, scrollY, 0.02);
     }
+
+    this.updateTileVisibility();
+  }
+
+  /** Hide tiles whose bounding boxes overlap the bio card. */
+  private updateTileVisibility(): void {
+    const scrollX = this.scroll.current.x;
+    const scrollY = this.scroll.current.y;
+
+    const halfExclW = this.bioWorldW / 2 + this.bioExclusionPadding;
+    const halfExclH = this.bioWorldH / 2 + this.bioExclusionPadding;
+
+    this.tileGroupsData.forEach((_, groupIndex) => {
+      const groupObj = this.groupObjects[groupIndex];
+      if (!groupObj) return;
+
+      const gx = groupObj.position.x;
+      const gy = groupObj.position.y;
+
+      for (let row = 0; row < this.GRID_ROWS; row++) {
+        for (let col = 0; col < this.GRID_COLS; col++) {
+          const tileIndex = row * this.GRID_COLS + col;
+          const tileKey = this.gridManager.getTileKey(groupIndex, tileIndex);
+
+          const fgMesh = this.foregroundMeshMap.get(tileKey);
+          if (!fgMesh) continue;
+
+          const tileWorldX = gx + fgMesh.position.x;
+          const tileWorldY = gy + fgMesh.position.y;
+
+          const relX = tileWorldX - scrollX;
+          const relY = tileWorldY - scrollY;
+
+          const overlaps = Math.abs(relX) < halfExclW && Math.abs(relY) < halfExclH;
+          fgMesh.visible = !overlaps;
+
+          const bgMesh = this.backgroundMeshMap.get(tileKey);
+          if (bgMesh) {
+            bgMesh.visible = !overlaps;
+          }
+        }
+      }
+    });
   }
 
   /**
@@ -823,10 +868,10 @@ export class InfiniteGridClass implements EventHandlerHost, DisposableHost, Grid
     // Get all interactive meshes
     const meshes = this.getInteractiveMeshes();
 
-    // Perform intersection test
+    // Perform intersection test — exclude hidden tiles
     const hits = this.raycast.intersectBounds(meshes);
 
-    return hits;
+    return hits.filter((m) => m.visible);
   }
 
   /**
