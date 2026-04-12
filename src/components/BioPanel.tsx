@@ -41,7 +41,15 @@ export const BioPanelWrapper = forwardRef<
   );
 });
 
-export function BioPanel() {
+export function BioPanel({
+  variant = "default",
+}: {
+  /** Raster path uses a plain img so html-to-image captures pixels (Next/Image often snapshots empty). */
+  variant?: "default" | "raster";
+} = {}) {
+  const titleClass =
+    "h-auto w-[260px] sm:w-[320px] md:w-[380px] invert";
+
   return (
     <div className="flex flex-col items-start gap-5 w-full">
       {/* Screen reader heading */}
@@ -51,14 +59,27 @@ export function BioPanel() {
 
       {/* Signature / Name logo */}
       <div className="flex flex-col items-start">
-        <Image
-          src="/images/design-mode/title.png"
-          alt="Syed Mohammad Ammar"
-          width={480}
-          height={113}
-          className="h-auto w-[260px] sm:w-[320px] md:w-[380px] invert"
-          priority
-        />
+        {variant === "raster" ? (
+          // eslint-disable-next-line @next/next/no-img-element -- raster path must not use next/image for html-to-image
+          <img
+            src="/images/design-mode/title.png"
+            alt="Syed Mohammad Ammar"
+            width={480}
+            height={113}
+            className={titleClass}
+            crossOrigin="anonymous"
+            decoding="async"
+          />
+        ) : (
+          <Image
+            src="/images/design-mode/title.png"
+            alt="Syed Mohammad Ammar"
+            width={480}
+            height={113}
+            className={titleClass}
+            priority
+          />
+        )}
       </div>
 
       {/* Bio bullets */}

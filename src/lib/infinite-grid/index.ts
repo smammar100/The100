@@ -1,5 +1,6 @@
 export { InfiniteGridClass } from "./InfiniteGridClass";
 export type {
+  BioOverlayRect,
   CardData,
   InfiniteGridOptions,
   TileClickEventDetail,

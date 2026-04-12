@@ -216,17 +216,22 @@ export async function generateForegroundTexture(data: CardData, renderer: Render
     ctx.fillRect(padding, topElementsMaxY, availableImageWidth, availableImageHeight);
   }
 
-  // Tags
-  let currentXForTags = padding;
+  // Tags — reserve the bottom-right for the year so pills never overlap the date
   const tagFontSize = 16;
   const tagPaddingX = 15;
   const tagPaddingY = 8;
   const tagGap = 10;
-
   const tagsY = cardHeight - padding - tagFontSize - tagPaddingY;
-  data.tags.forEach((tagText) => {
+
+  ctx.font = "20px Arial, sans-serif";
+  const dateGap = 20;
+  const dateWidth = ctx.measureText(data.date).width;
+  const maxTagExtent = cardWidth - padding - dateWidth - dateGap;
+
+  let currentXForTags = padding;
+  for (const tagText of data.tags) {
     ctx.font = `${tagFontSize}px Helvetica, Arial, sans-serif`;
-    ctx.textBaseline = "middle"; // Align text vertically in the middle of the shape
+    ctx.textBaseline = "middle";
 
     const textToDraw = `#${tagText.toUpperCase()}`;
     const textMetrics = ctx.measureText(textToDraw);
@@ -235,18 +240,20 @@ export async function generateForegroundTexture(data: CardData, renderer: Render
     const tagShapeWidth = tagLabelWidth + tagPaddingX;
     const tagShapeHeight = tagFontSize + tagPaddingY;
 
-    // Draw rounded rectangle for tag shape
+    if (currentXForTags + tagShapeWidth > maxTagExtent) {
+      break;
+    }
+
     ctx.fillStyle = "rgba(248,250, 252, 0.15)";
-    drawRoundedRect(ctx, currentXForTags, tagsY, tagShapeWidth, tagShapeHeight, tagShapeHeight / 2); // Use half height for perfect pill shape
+    drawRoundedRect(ctx, currentXForTags, tagsY, tagShapeWidth, tagShapeHeight, tagShapeHeight / 2);
     ctx.fill();
 
-    // Draw tag text
     ctx.fillStyle = "white";
     ctx.textAlign = "center";
-    ctx.fillText(textToDraw, currentXForTags + tagShapeWidth / 2, tagsY + tagShapeHeight / 2); // Center text in shape
+    ctx.fillText(textToDraw, currentXForTags + tagShapeWidth / 2, tagsY + tagShapeHeight / 2);
 
     currentXForTags += tagShapeWidth + tagGap;
-  });
+  }
 
   // Date
   ctx.font = "20px Arial, sans-serif";

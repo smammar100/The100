@@ -102,6 +102,14 @@ export interface Viewport {
   height: number;
 }
 
+/** Screen-space bounds of the bio plane, relative to the grid container (for HTML hit overlay). */
+export interface BioOverlayRect {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+}
+
 declare global {
   interface HTMLElementEventMap {
     tileClicked: CustomEvent<TileClickEventDetail>;

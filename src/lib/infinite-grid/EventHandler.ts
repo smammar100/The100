@@ -77,6 +77,9 @@ export interface EventHandlerHost {
   // Card data
   cardData: CardData[];
 
+  /** Optional: run after camera/renderer/post target size changes (e.g. bio plane world size). */
+  afterContainerResize?(): void;
+
   // Methods that need to be called
   updatePositions(): void;
   applyReleaseInertia(velXScreen: number, velYScreen: number): void;
@@ -289,6 +292,8 @@ export class EventHandler {
     if (this.host.postProcessShader) {
       this.host.postProcessShader.resize(newWidth, newHeight);
     }
+
+    this.host.afterContainerResize?.();
   }
 
   /**
@@ -302,7 +307,6 @@ export class EventHandler {
     // Update pointer coordinates for raycasting
     this.host.updatePointerCoordinates(clientX, clientY);
 
-    // Perform raycasting to find hovered tiles
     const hits = this.host.performRaycast();
 
     // Handle hover state changes
@@ -375,18 +379,15 @@ export class EventHandler {
    * Uses raycasting to determine which tile was clicked
    */
   private performTileClick(): void {
-    // Perform raycasting to find clicked tiles
     const hits = this.host.performRaycast();
 
     if (hits.length > 0) {
-      const clickedMesh = hits[0]; // Get the closest hit
+      const clickedMesh = hits[0];
       const userData = (clickedMesh as any).userData as TileUserData;
 
       if (userData) {
-        // Get the card data for the clicked tile
         const cardData = this.host.getCardDataForTile(userData.groupIndex, userData.tileIndex);
 
-        // Create and dispatch custom event
         const eventDetail: TileClickEventDetail = {
           groupIndex: userData.groupIndex,
           tileIndex: userData.tileIndex,

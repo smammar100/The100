@@ -24,14 +24,28 @@
  * - Textures are generated dynamically from card data using Canvas 2D API
  */
 
-import { Renderer, Camera, Transform, Mesh, Vec2, RenderTarget, Raycast } from 'ogl';
+import {
+  Renderer,
+  Camera,
+  Transform,
+  Mesh,
+  Vec2,
+  Vec3,
+  RenderTarget,
+  Raycast,
+  Plane,
+  Program,
+  Texture,
+} from "ogl";
 import { gsap } from "gsap";
 import { CustomPostProcessShader } from "./PostProcessShader";
 import { EventHandler, type EventHandlerHost } from "./EventHandler";
 import { DisposalManager, type DisposableHost } from "./DisposalManager";
 import { GridManager, type GridManagerHost } from "./GridManager";
+import { rasterizeBioElement } from "./rasterizeBio";
 
 import type {
+  BioOverlayRect,
   CardData,
   InfiniteGridOptions,
   PostProcessParams,
@@ -135,6 +149,16 @@ export class InfiniteGridClass implements EventHandlerHost, DisposableHost, Grid
   public postProcessShader: CustomPostProcessShader | null;
   /** Render target for capturing the scene before post-processing */
   public sceneRenderTarget: RenderTarget | null;
+
+  /** Bio card: world-space root (follows scroll like center tiles), raster texture on subdivided plane */
+  public bioRoot: Transform | null = null;
+  private bioMesh: Mesh | null = null;
+  private bioTexture: Texture | null = null;
+  private bioWorldW = 3;
+  private bioWorldH = 3;
+  private bioTextureAspect = 620 / 530;
+  /** DOM subtree used to re-raster the bio on resize (set from React). */
+  private bioRasterSource: HTMLElement | null = null;
 
   /**
    * Scene Objects and Data Structures
@@ -358,6 +382,8 @@ export class InfiniteGridClass implements EventHandlerHost, DisposableHost, Grid
     // Initialize grid using the modular system
     await this.gridManager.initialize();
 
+    this.createBioPlane();
+
     // Initialize event handling using the modular system
     if (this.eventHandler) {
       this.eventHandler.initialize();
@@ -484,9 +510,194 @@ export class InfiniteGridClass implements EventHandlerHost, DisposableHost, Grid
     };
   }
 
+  /**
+   * Creates the in-scene bio plane (subdivided for optional future vertex bending).
+   * Uses the same render target + post-processing chain as tiles.
+   */
+  private createBioPlane(): void {
+    if (!this.renderer) return;
+
+    const gl = this.renderer.gl;
+
+    this.bioRoot = new Transform();
+    this.bioRoot.setParent(this.scene);
+    this.refreshBioWorldSize();
+
+    const placeholder = document.createElement("canvas");
+    placeholder.width = 2;
+    placeholder.height = 2;
+    const pctx = placeholder.getContext("2d");
+    if (pctx) {
+      pctx.fillStyle = "#080808";
+      pctx.fillRect(0, 0, 2, 2);
+    }
+
+    this.bioTexture = new Texture(gl, {
+      image: placeholder,
+      generateMipmaps: false,
+      minFilter: gl.LINEAR,
+      magFilter: gl.LINEAR,
+      // Same as generateForegroundTexture in createTexture.ts (must match tile sampling).
+      flipY: false,
+    });
+
+    const program = new Program(gl, {
+      vertex: /* glsl */ `
+        attribute vec2 uv;
+        attribute vec3 position;
+        uniform mat4 modelViewMatrix;
+        uniform mat4 projectionMatrix;
+        varying vec2 vUv;
+        void main() {
+          // Must match GridManager.createForegroundProgram exactly — do not flip U (that mirrored + inverted the raster).
+          vUv = vec2(uv.x, 1.0 - uv.y);
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragment: /* glsl */ `
+        precision highp float;
+        uniform sampler2D map;
+        varying vec2 vUv;
+        void main() {
+          gl_FragColor = texture2D(map, vUv);
+        }
+      `,
+      uniforms: {
+        map: { value: this.bioTexture },
+      },
+      transparent: true,
+      cullFace: false,
+      depthTest: false,
+      depthWrite: false,
+    });
+
+    const geometry = new Plane(gl, {
+      width: 1,
+      height: 1,
+      widthSegments: 24,
+      heightSegments: 24,
+    });
+
+    this.bioMesh = new Mesh(gl, {
+      geometry,
+      program,
+    });
+    this.bioMesh.scale.set(this.bioWorldW, this.bioWorldH, 1);
+    this.bioMesh.setParent(this.bioRoot);
+  }
+
+  /** Recompute bio plane scale from viewport + texture aspect (call after resize or new raster). */
+  private refreshBioWorldSize(): void {
+    const v = this.viewport;
+    const w = this.container.clientWidth;
+    const h = this.container.clientHeight;
+    if (v.width <= 0 || v.height <= 0 || w <= 0 || h <= 0) return;
+
+    const targetPxW = Math.min(w - 24, 530);
+    const maxPxH =
+      typeof window !== "undefined"
+        ? Math.min(window.innerHeight * 0.92, window.innerHeight - 120)
+        : 620;
+
+    let worldW = (targetPxW / w) * v.width;
+    let worldH = (Math.min(maxPxH, 620) / h) * v.height;
+    if (this.bioTextureAspect > 0) {
+      worldH = worldW * this.bioTextureAspect;
+    }
+    this.bioWorldW = worldW;
+    this.bioWorldH = worldH;
+    if (this.bioMesh) {
+      this.bioMesh.scale.set(this.bioWorldW, this.bioWorldH, 1);
+    }
+  }
+
+  /** Remember DOM used for `resyncBioTexture` after resize. */
+  public setBioRasterSource(el: HTMLElement | null): void {
+    this.bioRasterSource = el;
+  }
+
+  /** Re-capture the bio from the last registered raster source. */
+  public async resyncBioTexture(): Promise<void> {
+    if (!this.bioRasterSource) return;
+    await this.applyBioFromElement(this.bioRasterSource);
+  }
+
+  /** Upload a fresh canvas as the bio texture (e.g. from html-to-image). */
+  public async applyBioRasterCanvas(canvas: HTMLCanvasElement): Promise<void> {
+    if (!this.renderer || !this.bioTexture) return;
+    this.bioTextureAspect = canvas.height / Math.max(canvas.width, 1);
+    this.bioTexture.image = canvas;
+    this.bioTexture.needsUpdate = true;
+    this.refreshBioWorldSize();
+  }
+
+  /** Rasterize a DOM subtree and apply as bio texture. */
+  public async applyBioFromElement(el: HTMLElement): Promise<void> {
+    const canvas = await rasterizeBioElement(el);
+    await this.applyBioRasterCanvas(canvas);
+  }
+
+  /** Projected bounds of the bio quad in container-local CSS pixels (for invisible link overlay). */
+  public computeBioOverlayRect(): BioOverlayRect | null {
+    if (!this.camera || !this.bioMesh || !this.renderer) return null;
+
+    this.camera.updateMatrixWorld();
+    this.scene.updateMatrixWorld(true);
+
+    const hw = 0.5;
+    const hh = 0.5;
+    const localCorners = [
+      new Vec3(-hw, -hh, 0),
+      new Vec3(hw, -hh, 0),
+      new Vec3(hw, hh, 0),
+      new Vec3(-hw, hh, 0),
+    ];
+
+    const canvas = this.renderer.gl.canvas as HTMLCanvasElement;
+    const crect = canvas.getBoundingClientRect();
+    const containerRect = this.container.getBoundingClientRect();
+
+    let minX = Infinity;
+    let minY = Infinity;
+    let maxX = -Infinity;
+    let maxY = -Infinity;
+
+    for (const lc of localCorners) {
+      const world = new Vec3().copy(lc).applyMatrix4(this.bioMesh.worldMatrix);
+      const projected = new Vec3().copy(world);
+      this.camera.project(projected);
+      const ndcX = projected.x;
+      const ndcY = projected.y;
+      const sx = (ndcX * 0.5 + 0.5) * crect.width;
+      const sy = (0.5 - ndcY * 0.5) * crect.height;
+      const clientX = crect.left + sx;
+      const clientY = crect.top + sy;
+      const relX = clientX - containerRect.left;
+      const relY = clientY - containerRect.top;
+      minX = Math.min(minX, relX);
+      minY = Math.min(minY, relY);
+      maxX = Math.max(maxX, relX);
+      maxY = Math.max(maxY, relY);
+    }
+
+    return {
+      left: minX,
+      top: minY,
+      width: Math.max(0, maxX - minX),
+      height: Math.max(0, maxY - minY),
+    };
+  }
+
+  public afterContainerResize(): void {
+    this.refreshBioWorldSize();
+  }
+
   /** Fired each animation frame after scroll/inertia updates (for DOM overlays). */
   public onScrollTransform: ((offset: { x: number; y: number }) => void) | null =
     null;
+
+  /** Fired each frame with projected screen bounds of the bio (container-relative), for invisible link overlay. */
+  public onBioOverlayRect: ((rect: BioOverlayRect | null) => void) | null = null;
 
   public updatePositions(): void {
     const scrollX = this.scroll.current.x;
@@ -541,9 +752,11 @@ export class InfiniteGridClass implements EventHandlerHost, DisposableHost, Grid
         groupObject.position.z = groupData.basePos.z;
       }
     });
+
+    if (this.bioRoot) {
+      this.bioRoot.position.set(scrollX, scrollY, 0.02);
+    }
   }
-
-
 
   /**
    * Applies friction-based inertia after pointer release (replaces GSAP InertiaPlugin).
@@ -679,6 +892,10 @@ export class InfiniteGridClass implements EventHandlerHost, DisposableHost, Grid
 
     if (this.onScrollTransform) {
       this.onScrollTransform(this.getScrollCssOffset());
+    }
+
+    if (this.onBioOverlayRect) {
+      this.onBioOverlayRect(this.computeBioOverlayRect());
     }
 
     if (this.renderer && this.camera) {
@@ -835,6 +1052,8 @@ export class InfiniteGridClass implements EventHandlerHost, DisposableHost, Grid
    */
   public dispose(): void {
     this.onScrollTransform = null;
+    this.onBioOverlayRect = null;
+    this.bioRasterSource = null;
     this.disposalManager.dispose();
   }
 
