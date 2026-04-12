@@ -193,14 +193,23 @@ export interface GridCard {
   gridY: number;
 }
 
-// Bio occupies 2 cols x 2 rows in the center
-const BIO_COLS = 2;
-const BIO_ROWS = 2;
+// Bio occupies 2 cols x 2 rows in the center (must match WebGL `getBioWorldAnchor`)
+export const BIO_COLS = 2;
+export const BIO_ROWS = 2;
+
+/** Top-left indices of the reserved bio block (same rule as WebGL bio anchor). */
+export function getBioGridIndices(
+  gridCols: number,
+  gridRows: number,
+): { bioColStart: number; bioRowStart: number } {
+  const cx = Math.floor(gridCols / 2);
+  const cy = Math.floor(gridRows / 2);
+  return { bioColStart: cx - 1, bioRowStart: cy - 1 };
+}
 
 export function buildGrid(): GridCard[] {
   const cards: GridCard[] = [];
-  const cx = Math.floor(GRID_COLS / 2); // 5
-  const cy = Math.floor(GRID_ROWS / 2); // 4
+  const { bioColStart, bioRowStart } = getBioGridIndices(GRID_COLS, GRID_ROWS);
 
   // Flatten project images into a repeating pool
   const pool: { project: Project; imageIndex: number }[] = [];
@@ -212,8 +221,6 @@ export function buildGrid(): GridCard[] {
 
   let poolIdx = 0;
   // Bio occupies columns [cx-1, cx] and rows [cy-1, cy]
-  const bioColStart = cx - 1;
-  const bioRowStart = cy - 1;
 
   for (let row = 0; row < GRID_ROWS; row++) {
     for (let col = 0; col < GRID_COLS; col++) {
@@ -260,11 +267,8 @@ export function toPortfolioGridCard(project: Project, imageIndex: number): CardD
 }
 
 export function getBioPosition() {
-  const cx = Math.floor(GRID_COLS / 2);
-  const cy = Math.floor(GRID_ROWS / 2);
-  const bioColStart = cx - 1;
-  const bioRowStart = cy - 1;
-  // Center of the 3x2 cell area
+  const { bioColStart, bioRowStart } = getBioGridIndices(GRID_COLS, GRID_ROWS);
+  // Center of the 2x2 cell area
   const areaCenterX = bioColStart * CELL_STRIDE + (CELL_STRIDE * BIO_COLS - CELL_GAP) / 2;
   const areaCenterY = bioRowStart * CELL_STRIDE + (CELL_STRIDE * BIO_ROWS - CELL_GAP) / 2;
   return {

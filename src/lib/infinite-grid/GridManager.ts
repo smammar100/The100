@@ -361,7 +361,9 @@ export class GridManager {
    * @returns Promise that resolves when all textures are generated
    */
   private async generateTexturesForCardData(): Promise<void> {
-    if (!this.host.renderer) throw new Error('Renderer not initialized');
+    // Capture synchronously: after `await`, `this.host.renderer` can be null (e.g. Strict Mode dispose).
+    const renderer = this.host.renderer;
+    if (!renderer) throw new Error('Renderer not initialized');
 
     if (this.host.cardData.length === 0) {
       this.host.cardTextures = [];
@@ -369,8 +371,8 @@ export class GridManager {
     }
 
     const texturePromises = this.host.cardData.map(async (card): Promise<CardTexturePair> => {
-      const foreground = await generateForegroundTexture(card, this.host.renderer!);
-      const background = await generateBackgroundTexture(card, this.host.renderer!);
+      const foreground = await generateForegroundTexture(card, renderer);
+      const background = await generateBackgroundTexture(card, renderer);
       return { foreground, background };
     });
 

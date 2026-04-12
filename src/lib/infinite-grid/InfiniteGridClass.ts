@@ -42,6 +42,7 @@ import { CustomPostProcessShader } from "./PostProcessShader";
 import { EventHandler, type EventHandlerHost } from "./EventHandler";
 import { DisposalManager, type DisposableHost } from "./DisposalManager";
 import { GridManager, type GridManagerHost } from "./GridManager";
+import { getBioWorldAnchor } from "./bioGridAnchor";
 import { rasterizeBioElement } from "./rasterizeBio";
 
 import type {
@@ -125,6 +126,9 @@ export class InfiniteGridClass implements EventHandlerHost, DisposableHost, Grid
   private readonly TOTAL_GRID_WIDTH: number;
   /** Total height of all 3 grid sections (for infinite wrapping) */
   private readonly TOTAL_GRID_HEIGHT: number;
+  /** Centroid of reserved bio cells in world space (see GridManager tile centers). */
+  private readonly bioAnchorX: number;
+  private readonly bioAnchorY: number;
 
   /**
    * OGL Core Rendering Objects
@@ -302,6 +306,14 @@ export class InfiniteGridClass implements EventHandlerHost, DisposableHost, Grid
     this.GRID_HEIGHT = this.TILE_SPACE * this.GRID_ROWS;
     this.TOTAL_GRID_WIDTH = this.GRID_WIDTH * 3;
     this.TOTAL_GRID_HEIGHT = this.GRID_HEIGHT * 3;
+
+    const bioAnchor = getBioWorldAnchor(
+      this.GRID_COLS,
+      this.GRID_ROWS,
+      this.TILE_SPACE,
+    );
+    this.bioAnchorX = bioAnchor.x;
+    this.bioAnchorY = bioAnchor.y;
 
     // Initialize OGL objects
     this.scene = new Transform();
@@ -756,7 +768,11 @@ export class InfiniteGridClass implements EventHandlerHost, DisposableHost, Grid
     });
 
     if (this.bioRoot) {
-      this.bioRoot.position.set(scrollX, scrollY, 0.02);
+      this.bioRoot.position.set(
+        scrollX + this.bioAnchorX,
+        scrollY + this.bioAnchorY,
+        0.02,
+      );
     }
 
     this.updateTileVisibility();
@@ -788,8 +804,8 @@ export class InfiniteGridClass implements EventHandlerHost, DisposableHost, Grid
           const tileWorldX = gx + fgMesh.position.x;
           const tileWorldY = gy + fgMesh.position.y;
 
-          const relX = tileWorldX - scrollX;
-          const relY = tileWorldY - scrollY;
+          const relX = tileWorldX - scrollX - this.bioAnchorX;
+          const relY = tileWorldY - scrollY - this.bioAnchorY;
 
           const overlaps = Math.abs(relX) < halfExclW && Math.abs(relY) < halfExclH;
           fgMesh.visible = !overlaps;
