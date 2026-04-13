@@ -23,7 +23,25 @@
       "Bash(unzip -o \"E:/Downloads/webgl-concave-gallery.zip\" -d .)",
       "Bash(wc -l \"/tmp/webgl-gallery/webgl-concave-gallery/src/\"*)",
       "Bash(taskkill //F //IM node.exe)",
-      "Bash(npm install:*)"
+      "Bash(npm install:*)",
+      "Bash(node -e \"try{require.resolve\\('motion/react'\\);console.log\\('motion OK'\\)}catch{console.log\\('motion MISSING'\\)}\")",
+      "Bash(node -e \"try{require.resolve\\('opentype.js'\\);console.log\\('opentype OK'\\)}catch{console.log\\('opentype MISSING'\\)}\")",
+      "Bash(npx shadcn@latest add @spell/signature --overwrite)",
+      "Bash(curl -L -o public/LastoriaBoldRegular.otf \"https://fonts.google.com/download?family=Dancing+Script\")",
+      "Bash(netstat -ano)",
+      "Bash(taskkill //PID 22216 //F)",
+      "Bash(unzip -l \"E:/Downloads/liquid-glass-apple.zip\")",
+      "Bash(unzip -o \"E:/Downloads/liquid-glass-apple.zip\" -d \"/tmp/liquid-glass\")",
+      "Bash(find \"D:/Design Engineering/Exp 17/src/lib/infinite-grid\" -name \"*.ts\" -exec grep -l \"canvas\\\\|Three\\\\|webgl\\\\|shader\" {} \\\\;)",
+      "Bash(grep -E \"\\(netlify|vercel|\\\\\\\\.env|docker\\)\")",
+      "Bash(find \"D:/Design Engineering/Exp 17/src/components\" -name \"*.css\" -exec cat {} \\\\;)",
+      "Bash(wc -l \"D:/Design Engineering/Exp 17/src/lib/infinite-grid/InfiniteGridClass.ts\" \"D:/Design Engineering/Exp 17/src/components\"/*.tsx \"D:/Design Engineering/Exp 17/src/app\"/*.tsx)",
+      "Bash(npx kill-port:*)",
+      "Bash(taskkill //F //IM \"node.exe\")",
+      "Bash(findstr :3000)",
+      "Bash(findstr LISTENING)",
+      "Bash(taskkill /PID 21772 /F)",
+      "Bash(cmd /c \"taskkill /PID 21772 /F\")"
     ]
   }
 }

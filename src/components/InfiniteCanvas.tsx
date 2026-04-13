@@ -89,7 +89,8 @@ const ProjectCard = memo(function ProjectCard({
           fill
           sizes={`${TILE_W}px`}
           className="object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]"
-          unoptimized
+          unoptimized={item.src.endsWith(".gif")}
+          loading="lazy"
         />
       </div>
 

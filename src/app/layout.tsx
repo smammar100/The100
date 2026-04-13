@@ -7,12 +7,14 @@ const ebGaramond = EB_Garamond({
   subsets: ["latin"],
   weight: ["400", "500", "600", "700"],
   style: ["normal", "italic"],
+  display: "swap",
 });
 
 const dmMono = DM_Mono({
   variable: "--font-dm-mono",
   subsets: ["latin"],
   weight: ["300", "400", "500"],
+  display: "swap",
 });
 
 export const metadata: Metadata = {
@@ -32,6 +34,15 @@ export default function RootLayout({
       className={`${ebGaramond.variable} ${dmMono.variable} h-full antialiased`}
       suppressHydrationWarning
     >
+      <head>
+        {/* Preload custom signature font used by opentype.js */}
+        <link
+          rel="preload"
+          href="/LastoriaBoldRegular.otf"
+          as="fetch"
+          crossOrigin="anonymous"
+        />
+      </head>
       <body className="min-h-full flex flex-col font-sans bg-black text-white">
         {children}
         {/* Apple iOS Liquid Glass SVG filter — referenced by .glass and LiquidGlass */}

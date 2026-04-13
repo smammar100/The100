@@ -18,6 +18,13 @@
     monospace;
 }
 
+/* Declare Helvetica Now explicitly so we control font-display */
+@font-face {
+  font-family: "Helvetica Now";
+  src: local("Helvetica Now");
+  font-display: swap;
+}
+
 @layer base {
   * {
     margin: 0;
