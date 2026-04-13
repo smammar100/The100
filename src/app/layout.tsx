@@ -30,9 +30,37 @@ export default function RootLayout({
     <html
       lang="en"
       className={`${ebGaramond.variable} ${dmMono.variable} h-full antialiased`}
+      suppressHydrationWarning
     >
       <body className="min-h-full flex flex-col font-sans bg-black text-white">
         {children}
+        {/* Apple iOS Liquid Glass SVG filter — referenced by .glass and LiquidGlass */}
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          style={{ position: "absolute", width: 0, height: 0, overflow: "hidden" }}
+          aria-hidden="true"
+        >
+          <filter
+            id="liquidGlassFilter"
+            x="0%"
+            y="0%"
+            width="100%"
+            height="100%"
+            filterUnits="objectBoundingBox"
+          >
+            <feComponentTransfer in="SourceAlpha" result="alpha">
+              <feFuncA type="identity" />
+            </feComponentTransfer>
+            <feGaussianBlur in="alpha" stdDeviation="50" result="blur" />
+            <feDisplacementMap
+              in="SourceGraphic"
+              in2="blur"
+              scale="50"
+              xChannelSelector="A"
+              yChannelSelector="A"
+            />
+          </filter>
+        </svg>
       </body>
     </html>
   );

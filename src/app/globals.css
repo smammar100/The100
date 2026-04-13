@@ -74,11 +74,89 @@
 
 /* 3D bulge effect — per-card perspective transforms handle the curvature */
 
-/* Frosted glass effect */
+/* Apple iOS Liquid Glass */
+.liquid-glass {
+  position: relative;
+  display: flex;
+  align-items: center;
+  background: transparent;
+  overflow: hidden;
+  box-shadow: 0 6px 6px rgba(0, 0, 0, 0.2), 0 0 20px rgba(0, 0, 0, 0.1);
+  color: white;
+  transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 2.2);
+}
+
+.liquid-glass__filter,
+.liquid-glass__overlay,
+.liquid-glass__specular {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.liquid-glass__filter {
+  z-index: 0;
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  filter: url(#liquidGlassFilter) saturate(120%) brightness(1.15);
+}
+
+.liquid-glass__overlay {
+  z-index: 1;
+  background: rgba(255, 255, 255, 0.25);
+}
+
+.liquid-glass__specular {
+  z-index: 2;
+  box-shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.75),
+    inset 0 0 5px rgba(255, 255, 255, 0.75);
+}
+
+.liquid-glass__content {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+}
+
+/* Legacy .glass — now uses liquid glass look */
 .glass {
-  background-color: rgba(255, 255, 255, 0.45) !important;
-  -webkit-backdrop-filter: blur(12px) !important;
-  backdrop-filter: blur(12px) !important;
+  position: relative;
+  overflow: hidden;
+  background: transparent !important;
+  box-shadow: 0 6px 6px rgba(0, 0, 0, 0.2), 0 0 20px rgba(0, 0, 0, 0.1);
+}
+
+.glass::before,
+.glass::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+/* Backdrop blur + lens distortion */
+.glass::before {
+  z-index: 0;
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  filter: url(#liquidGlassFilter) saturate(120%) brightness(1.15);
+}
+
+/* Overlay tint */
+.glass::after {
+  z-index: 1;
+  background: rgba(255, 255, 255, 0.25);
+  box-shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.75),
+    inset 0 0 5px rgba(255, 255, 255, 0.75);
+}
+
+.glass > * {
+  position: relative;
+  z-index: 3;
 }
 
 /* Tag pill styling */

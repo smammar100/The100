@@ -1,11 +1,11 @@
 "use client";
 
 import { useState } from "react";
+import { LiquidGlass } from "./LiquidGlass";
 
 const navItems = [
   { label: "Work", href: "/" },
   { label: "About", href: "#about" },
-  { label: "Careers", href: "#careers" },
 ];
 
 export function BottomNav() {
@@ -13,13 +13,16 @@ export function BottomNav() {
 
   return (
     <div className="fixed bottom-6 sm:bottom-8 left-1/2 -translate-x-1/2 z-[1000]">
-      <ul className="relative flex items-center gap-0 glass rounded-[48px] p-[7px] list-none">
+      <ul className="relative flex items-center gap-0 liquid-glass p-[7px] list-none" style={{ borderRadius: 48 }}>
+        <span className="liquid-glass__filter" aria-hidden="true" />
+        <span className="liquid-glass__overlay" aria-hidden="true" />
+        <span className="liquid-glass__specular" aria-hidden="true" />
         {/* Active pill background */}
         <div
-          className="absolute top-[7px] h-[41px] bg-white rounded-[40px] transition-all duration-300 ease-out"
+          className="absolute top-[7px] bottom-[7px] bg-white rounded-[40px] transition-all duration-300 ease-out z-[4]"
           style={{
-            width: `${navItems.find((n) => n.label === active)?.label === "Work" ? 72 : navItems.find((n) => n.label === active)?.label === "About" ? 78 : 96}px`,
-            left: `${active === "Work" ? 7 : active === "About" ? 7 + 72 : 7 + 72 + 78}px`,
+            width: `${active === "Work" ? 72 : 78}px`,
+            left: `${active === "Work" ? 7 : 7 + 72}px`,
           }}
         />
         {navItems.map((item) => (
@@ -52,7 +55,7 @@ export type GridListToggleProps = {
 export function GridListToggle({ mode, onModeChange }: GridListToggleProps) {
   return (
     <div className="fixed bottom-24 left-4 z-[1000] sm:bottom-8 sm:left-8">
-      <div className="flex items-center glass rounded-[48px] p-[5px]">
+      <LiquidGlass className="p-[5px]" rounded="48px">
         <button
           type="button"
           onClick={() => onModeChange("grid")}
@@ -99,8 +102,7 @@ export function GridListToggle({ mode, onModeChange }: GridListToggleProps) {
             <line x1="1" y1="14" x2="17" y2="14" />
           </svg>
         </button>
-      </div>
+      </LiquidGlass>
     </div>
   );
 }
-
